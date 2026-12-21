@@ -1,4 +1,4 @@
-extends Sprite
+extends Sprite2D
 var time_visible = 1
 var time_elapsed = 0
 var blink_time = 0.2

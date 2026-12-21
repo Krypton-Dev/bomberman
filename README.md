@@ -4,7 +4,7 @@ This is a Bomberman clone written in Godot. Most of the code was written in a ti
 
 ## Installation
 
-As this project uses new features of Godot it only completly works with Godot 3.2, which is currently only available as a release candidate.
+Open `project.godot` in Godot 4.8 and press F5. All network players should use the same project version.
 
 ## License
 

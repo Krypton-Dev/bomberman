@@ -1,13 +1,13 @@
 extends Bomb
 
-onready var icon = $NukeIcon
+@onready var icon = $NukeIcon
 
 func _ready():
-	._ready()
+	super._ready()
 	lifetime = 15
 
 func _process(delta):
-	._process(delta)
+	super._process(delta)
 	
 	icon.rotation_degrees += delta * 180
 
@@ -26,10 +26,10 @@ func explode():
 		var rel_grid_pos = ((pos / grid_size) - (position / grid_size).floor()).floor()
 		rel_positions.push_back(rel_grid_pos)
 		
-	rel_positions.sort_custom(self, "sort_positions")
+	rel_positions.sort_custom(Callable(self, "sort_positions"))
 	
 	for rel_pos in rel_positions:
 		if explode_if_space(rel_pos) != ExplosionStatus.STOP:
-			yield(get_tree().create_timer(0.01), "timeout")
+			await get_tree().create_timer(0.01).timeout
 	
 	queue_free()

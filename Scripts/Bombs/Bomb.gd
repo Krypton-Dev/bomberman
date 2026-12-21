@@ -8,14 +8,14 @@ var explosion_range = 3
 var player_id = -1
 var exploded = false
 
-onready var sprite = $AnimatedSprite
-onready var gm = $"/root/GameManager"
+@onready var sprite = $AnimatedSprite2D
+@onready var gm = $"/root/GameManager"
 
-export var grid_size = 128
-export var lifetime = 2
+@export var grid_size = 128
+@export var lifetime = 2
 
 func _ready():
-	sprite.playing = true
+	sprite.play()
 	modulate = gm.get_player_color(player_id).lightened(0.6666)
 	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -40,7 +40,7 @@ func explode():
 		queue_free()
 		return # should never happen but it looks like that the bomb is in a wall
 		
-	yield(get_tree().create_timer(0.1), "timeout")
+	await get_tree().create_timer(0.1).timeout
 	
 	for offset in range(1, explosion_range):
 		if directions.left:
@@ -55,12 +55,12 @@ func explode():
 		if directions.down:
 			if explode_if_space(Vector2(0, offset)) & 4 == 4:
 				directions.down = false
-		yield(get_tree().create_timer(0.1), "timeout")
+		await get_tree().create_timer(0.1).timeout
 			
 	queue_free()	
 	
 func spawnExplosion(abs_pos):
-	var explosionInstance = explosion.instance()
+	var explosionInstance = explosion.instantiate()
 	explosionInstance.position = abs_pos
 	explosionInstance.player_id = player_id
 	get_parent().add_child(explosionInstance)
@@ -84,7 +84,7 @@ func explode_if_space(rel_pos):
 	# check for pickable items
 	var collisionLayerItems = 2	
 	var items = gm.get_collisions(collisionLayerItems, new_pos, true, false, 5)
-	if not items.empty():
+	if not items.is_empty():
 		for item in items:
 			item["collider"].queue_free()
 		return ExplosionStatus.HIT_BUT_CONTINUE # continiue spreading
@@ -93,7 +93,7 @@ func explode_if_space(rel_pos):
 	var collision_layer_bombs = 16
 	print("collision_layer_bombs ", collision_layer_bombs)	
 	var bombs = gm.get_collisions(collision_layer_bombs, new_pos, true, false, 5, [self])
-	if not bombs.empty():
+	if not bombs.is_empty():
 		for bomb in bombs:
 			bomb["collider"].queue_explode()
 		return ExplosionStatus.HIT_BUT_CONTINUE # continiue spreading

@@ -1,0 +1,117 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/Map/tilesheet.png" id="1_y1brt"]
+[ext_resource type="Texture2D" path="res://Assets/Map/desert.png" id="2_bamv3"]
+[ext_resource type="Texture2D" path="res://Assets/Map/water.png" id="3_xyoeh"]
+[ext_resource type="Texture2D" path="res://Assets/Map/oasis.png" id="4_rolbt"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6ep33"]
+resource_name = "tilesheet.png 1"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(128, 0)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4oq7d"]
+resource_name = "tilesheet.png 10"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(384, 0)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_w8rae"]
+resource_name = "desert.png 11"
+texture = ExtResource("2_bamv3")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fjb86"]
+resource_name = "water.png 12"
+texture = ExtResource("3_xyoeh")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_o6x6u"]
+resource_name = "oasis.png 13"
+texture = ExtResource("4_rolbt")
+texture_region_size = Vector2i(512, 512)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(-192, -192)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_eklpo"]
+resource_name = "tilesheet.png 14"
+texture = ExtResource("1_y1brt")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_67jw1"]
+resource_name = "tilesheet.png 2"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(768, 768)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vapb7"]
+resource_name = "tilesheet.png 4"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(1024, 768)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oj2ia"]
+resource_name = "tilesheet.png 5"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(1152, 768)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_kdvxp"]
+resource_name = "tilesheet.png 6"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(1280, 768)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_iufle"]
+resource_name = "tilesheet.png 7"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(1408, 768)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vsnfu"]
+resource_name = "tilesheet.png 8"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(1536, 768)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_j1ecs"]
+resource_name = "tilesheet.png 9"
+texture = ExtResource("1_y1brt")
+margins = Vector2i(640, 0)
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+
+[resource]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+sources/1 = SubResource("TileSetAtlasSource_6ep33")
+sources/2 = SubResource("TileSetAtlasSource_67jw1")
+sources/4 = SubResource("TileSetAtlasSource_vapb7")
+sources/5 = SubResource("TileSetAtlasSource_oj2ia")
+sources/6 = SubResource("TileSetAtlasSource_kdvxp")
+sources/7 = SubResource("TileSetAtlasSource_iufle")
+sources/8 = SubResource("TileSetAtlasSource_vsnfu")
+sources/9 = SubResource("TileSetAtlasSource_j1ecs")
+sources/10 = SubResource("TileSetAtlasSource_4oq7d")
+sources/11 = SubResource("TileSetAtlasSource_w8rae")
+sources/12 = SubResource("TileSetAtlasSource_fjb86")
+sources/13 = SubResource("TileSetAtlasSource_o6x6u")
+sources/14 = SubResource("TileSetAtlasSource_eklpo")
