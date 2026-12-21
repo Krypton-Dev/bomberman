@@ -1,14 +1,14 @@
-extends KinematicBody2D
+extends CharacterBody2D
 
 class_name Player
 
-onready var sprite = $AnimatedSprite
-onready var nm = $"/root/NetworkManager"
+@onready var sprite = $AnimatedSprite2D
+@onready var nm = $"/root/NetworkManager"
 
-export var speed = 250
-export var player_id = 1
-export var spawn_delay = 1.5
-export var spawn_safe_time = 3
+@export var speed = 250
+@export var player_id = 1
+@export var spawn_delay = 1.5
+@export var spawn_safe_time = 3
 var spawned = false
 var in_safe_mode = true
 var spawn_safe_time_elapsed = 0
@@ -16,7 +16,7 @@ var spawn_delay_elapsed = 0
 var dead = false
 var gm = null
 
-puppet var server_position = null
+var server_position = null
 
 var controller_state = {}
 
@@ -24,13 +24,11 @@ var death_animation = preload("res://Scripts/Player/death_animation.tscn")
 
 func _ready():
 	visible = false
-	sprite.frames = load("res://Assets/Player/" + GameManager.getColor(player_id) + "/Animation.tres")
-	name = "player@" + str(player_id)
+	sprite.sprite_frames = load("res://Assets/Player/" + GameManager.getColor(player_id) + "/Animation.tres")
 	
 	gm = get_node("/root/GameManager")
 	
 func _process(delta):	
-	name = "player@" + str(player_id)
 	
 	spawn_delay_elapsed += delta
 	if not spawned and spawn_delay_elapsed >= spawn_delay:
@@ -66,25 +64,25 @@ func check_action(action, just = false):
 		var analog_axis = null
 		var analog_negative = false
 		if action == "fire":
-			controller_button = JOY_XBOX_A
+			controller_button = JOY_BUTTON_A
 		elif action == "up":
-			controller_button = JOY_DPAD_UP
+			controller_button = JOY_BUTTON_DPAD_UP
 			analog = true
 			analog_negative = true
-			analog_axis = JOY_AXIS_1
+			analog_axis = JOY_AXIS_LEFT_Y
 		elif action == "down":
-			controller_button = JOY_DPAD_DOWN
+			controller_button = JOY_BUTTON_DPAD_DOWN
 			analog = true
-			analog_axis = JOY_AXIS_1
+			analog_axis = JOY_AXIS_LEFT_Y
 		elif action == "left":
-			controller_button = JOY_DPAD_LEFT
+			controller_button = JOY_BUTTON_DPAD_LEFT
 			analog = true
 			analog_negative = true
-			analog_axis = JOY_AXIS_0
+			analog_axis = JOY_AXIS_LEFT_X
 		elif action == "right":
-			controller_button = JOY_DPAD_RIGHT
+			controller_button = JOY_BUTTON_DPAD_RIGHT
 			analog = true
-			analog_axis = JOY_AXIS_0
+			analog_axis = JOY_AXIS_LEFT_X
 		
 		if just:
 			var ret = false
@@ -116,12 +114,10 @@ func check_action(action, just = false):
 func fire():
 	if gm.has_item(player_id, "nuke"):
 		gm.spawn("nuke", player_id, (position / 128).floor() * 128 + Vector2(64,64))
-		gm.remove_item(player_id, "nuke")
 		return
 	
 	if gm.has_item(player_id, "bomb"):
 		gm.spawn("bomb", player_id, (position / 128).floor() * 128 + Vector2(64,64))		
-		gm.remove_item(player_id, "bomb")
 		return
 
 
@@ -138,9 +134,9 @@ func damage(player_id):
 	
 	queue_free()
 	if not nm.is_network_game or nm.is_server:
-		gm.respawn_player(self.player_id)
+		gm.respawn_player.call_deferred(self.player_id)
 	
-	var animation_instance = death_animation.instance()
+	var animation_instance = death_animation.instantiate()
 	animation_instance.player_id = self.player_id
 	animation_instance.position = position
 	self.get_parent().add_child(animation_instance)
@@ -150,7 +146,9 @@ func _physics_process(delta):
 		return
 		
 	if nm.is_network_game:
-		if get_network_master() != get_tree().get_network_unique_id():
+		if not nm.connected:
+			return
+		if get_multiplayer_authority() != multiplayer.get_unique_id():
 			if server_position != null:
 				position = server_position
 				server_position = null
@@ -176,6 +174,7 @@ func _physics_process(delta):
 	# make sure direction vector is always 1 unit long, so player is not faster when walking directional
 	dir = dir.normalized()
 		
-	move_and_slide(dir * speed)
+	set_velocity(dir * speed)
+	move_and_slide()
 	if nm.is_network_game:
-		rset("server_position", position)
+		gm.sync_position.rpc(player_id, position)

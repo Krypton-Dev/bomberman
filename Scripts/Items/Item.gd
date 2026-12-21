@@ -5,7 +5,7 @@ enum ItemType {
 	BOMB,
 	NUKE
 }	
-export var lifetime = 10
+@export var lifetime = 10
 var time_expired = 0
 func get_enum_string(type):
 	if type == ItemType.RANDOM:
@@ -18,15 +18,16 @@ func get_enum_string(type):
 	assert(false)
 	
 
-onready var sprite = $Sprite
-onready var nm = $"/root/NetworkManager"
-export(ItemType) var item_type = ItemType.RANDOM
+@onready var sprite = $Sprite2D
+@onready var nm = $"/root/NetworkManager"
+@export var item_type: ItemType = ItemType.RANDOM
 
 func _process(delta):
 	if not nm.is_network_game or nm.is_server:
 		time_expired += delta
 		if time_expired >= lifetime:
-			rpc("remove")
+			if nm.is_network_game:
+				rpc("remove")
 			remove()
 
 func _ready():
@@ -55,8 +56,9 @@ func on_item_collect(body):
 			
 		if gm.check_free_space(body.player_id, item):
 			gm.give_item(body.player_id, item)
-			rpc("remove")
+			if nm.is_network_game:
+				rpc("remove")
 			remove()
 
-remote func remove():
+@rpc("authority", "reliable") func remove():
 	queue_free()

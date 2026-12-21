@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=2]
 
 [ext_resource path="res://Scripts/Items/Item.gd" type="Script" id=1]
-[ext_resource path="res://Assets/Items/item_random.png" type="Texture" id=2]
+[ext_resource path="res://Assets/Items/item_random.png" type="Texture2D" id=2]
 
 [sub_resource type="RectangleShape2D" id=1]
 extents = Vector2( 32, 32 )
@@ -18,7 +18,7 @@ item_type = 1
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource( 1 )
 
-[node name="Sprite" type="Sprite" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource( 2 )
 __meta__ = {
 "_edit_lock_": true

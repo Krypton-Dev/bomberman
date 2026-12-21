@@ -1,13 +1,13 @@
 extends HBoxContainer
 
-export var empty_icon: Texture = null
-export var filled_icon: Texture = null
-export var item_name = ""
-export var player_id = -1
+@export var empty_icon: Texture2D = null
+@export var filled_icon: Texture2D = null
+@export var item_name = ""
+@export var player_id = -1
 
 var icons = []
 var gm = null
-onready var nm = $"/root/NetworkManager"
+@onready var nm = $"/root/NetworkManager"
 
 func _ready():
 	for icon in get_children():
@@ -15,8 +15,8 @@ func _ready():
 		icon.texture = empty_icon
 		
 	gm = get_node("/root/GameManager")
-	gm.connect("player_inventory_updated", self, "on_player_inventory_update")
-	nm.connect("refresh_inventory", self, "on_player_inventory_update")
+	gm.connect("player_inventory_updated", Callable(self, "on_player_inventory_update"))
+	nm.connect("refresh_inventory", Callable(self, "on_player_inventory_update"))
 	
 	on_player_inventory_update(player_id)
 	

@@ -19,15 +19,15 @@ const free_labels = [
 	{input_method = "gamepad", label = "[center]Press [color=%s]any button[/color] to join[/center]", action = null}
 ]
 
-onready var level_label = $CenterContainer/VBoxContainer/LevelSelector/Label
-onready var network_label = $MarginContainer/NetworkLabel
-onready var viewport = $CenterContainer/VBoxContainer/ViewportContainer/PreviewViewport
-onready var player1 = $CenterContainer/VBoxContainer/Player1
-onready var player2 = $CenterContainer/VBoxContainer/Player2
-onready var player3 = $CenterContainer/VBoxContainer/Player3
-onready var player4 = $CenterContainer/VBoxContainer/Player4
-onready var gm = $"/root/GameManager"
-onready var nm = $"/root/NetworkManager"
+@onready var level_label = $CenterContainer/VBoxContainer/LevelSelector/Label
+@onready var network_label = $MarginContainer/NetworkLabel
+@onready var viewport = $CenterContainer/VBoxContainer/SubViewportContainer/PreviewViewport
+@onready var player1 = $CenterContainer/VBoxContainer/Player1
+@onready var player2 = $CenterContainer/VBoxContainer/Player2
+@onready var player3 = $CenterContainer/VBoxContainer/Player3
+@onready var player4 = $CenterContainer/VBoxContainer/Player4
+@onready var gm = $"/root/GameManager"
+@onready var nm = $"/root/NetworkManager"
 
 var players = null
 
@@ -51,12 +51,12 @@ func _ready():
 	update_player_display()
 	
 	if nm.is_network_game:
-		nm.connect("player_joined", self, "_on_player_joined")
-		nm.connect("player_left", self, "_on_player_left")
-		nm.connect("server_joined", self, "_on_joined")
-		nm.connect("server_disconnect", self, "_on_leave")
-		nm.connect("change_level", self, "_on_change_level")
-		nm.connect("start_game", self, "_on_start_game")
+		nm.connect("player_joined", Callable(self, "_on_player_joined"))
+		nm.connect("player_left", Callable(self, "_on_player_left"))
+		nm.connect("server_joined", Callable(self, "_on_joined"))
+		nm.connect("server_disconnect", Callable(self, "_on_leave"))
+		nm.connect("change_level", Callable(self, "_on_change_level"))
+		nm.connect("start_game", Callable(self, "_on_start_game"))
 		
 		if nm.is_server:
 			network_label.text = "Hosting server"
@@ -75,7 +75,7 @@ func _on_joined():
 	network_label.text = "Server joined"
 	
 func _on_leave():
-	get_tree().change_scene("res://Scripts/UI/JoinServer.tscn")
+	get_tree().change_scene_to_file("res://Scripts/UI/JoinServer.tscn")
 	
 func _on_change_level(level_id):
 	current_level_index = level_id
@@ -103,7 +103,7 @@ func _process(delta):
 		if not controller_state.has(controller):
 			controller_state[controller] = false
 			
-		if Input.is_joy_button_pressed(controller, JOY_XBOX_A):
+		if Input.is_joy_button_pressed(controller, JOY_BUTTON_A):
 			if not controller_state[controller]:
 				if not used_input_methods.has("controller" + str(controller)):
 					add_player("controller" + str(controller))
@@ -124,7 +124,7 @@ func generate_preview(scenePath: String):
 	for child in viewport.get_children():
 		child.queue_free()
 	
-	var scene: Node = load(scenePath).instance()
+	var scene: Node = load(scenePath).instantiate()
 	scene.preview = true
 	scene.get_node("UI").queue_free()
 	
@@ -137,37 +137,40 @@ func _on_next_pressed():
 	if not nm.is_network_game or nm.is_server:
 		if current_level_index + 1 < levels.size():
 			current_level_index += 1
-			nm.send_set_level(current_level_index)
+			if nm.is_network_game:
+				nm.send_set_level(current_level_index)
 			show_level(levels[current_level_index])
 
 func _on_prev_pressed():
 	if not nm.is_network_game or nm.is_server:
 		if current_level_index - 1 >= 0:
 			current_level_index -= 1
-			nm.send_set_level(current_level_index)
+			if nm.is_network_game:
+				nm.send_set_level(current_level_index)
 			show_level(levels[current_level_index])
 
 func _on_start_pressed():
 	if not nm.is_network_game or nm.is_server:
-		nm.close_server()
-		nm.send_start_game()
-		gm.set_network_master(1)
+		if nm.is_network_game:
+			nm.close_server()
+			nm.send_start_game()
+		gm.set_multiplayer_authority(1)
 		start_game()
 
 func _on_back_pressed():
-	if nm.is_network_game and nm.is_client:
-		get_tree().network_peer = null
-	get_tree().change_scene("res://Scripts/UI/MainMenu.tscn")
+	nm.reset_session()
+	get_tree().change_scene_to_file("res://Scripts/UI/MainMenu.tscn")
 	
 func start_game():
-	get_tree().change_scene(levels[current_level_index]["path"])
+	get_tree().change_scene_to_file(levels[current_level_index]["path"])
 	
 func add_player(input, player_id = -1):
 	if player_count >= 4:
 		return
 	
 	if input != "network":
-		nm.send_add_player(player_count + 1)
+		if nm.is_network_game:
+			nm.send_add_player(player_count + 1)
 		used_input_methods.push_back(input)
 		
 	players[player_count].input_method = input
@@ -188,7 +191,7 @@ func remove_player(player_id):
 			reassign.push_back(players[i].input_method)
 			players[i].input_method = null
 	
-	if not reassign.empty():
+	if not reassign.is_empty():
 		for i in range(player_id-1, player_id - 1 + reassign.size()):
 			players[i].input_method = reassign.pop_front()
 	
@@ -197,7 +200,7 @@ func remove_player(player_id):
 func update_player_display():
 	for i in range(player_count):
 		var label = players[i].ui.get_node("Label")
-		label.bbcode_text = "[center][color=" + get_player_color(i) + "]Player " + str(i+1) + "[/color]  [img=26x26]" + get_input_icon(players[i].input_method) + "[/img][/center]"
+		label.text = "[center][color=" + get_player_color(i) + "]Player " + str(i+1) + "[/color]  [img=26x26]" + get_input_icon(players[i].input_method) + "[/img][/center]"
 		players[i].ui.show()
 		
 	if player_count == 4:
@@ -208,11 +211,11 @@ func update_player_display():
 	var action = free_labels[free_label_index].action
 	var formats = [get_player_color(player_count)]
 	if action != null:
-		var action_list = InputMap.get_action_list(action)
-		if action_list != null and not action_list.empty():
+		var action_list = InputMap.action_get_events(action)
+		if action_list != null and not action_list.is_empty():
 			formats.push_back(action_list.front().as_text())
 	
-	free_label.bbcode_text = free_labels[free_label_index].label % (formats)
+	free_label.text = free_labels[free_label_index].label % (formats)
 		
 	for i in range(player_count + 1, 4):
 		players[i].ui.hide()

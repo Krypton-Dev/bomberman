@@ -1,6 +1,6 @@
 extends Node
 
-onready var nm = $"/root/NetworkManager"
+@onready var nm = $"/root/NetworkManager"
 
 var bomb = preload("res://Scripts/Bombs/Bomb.tscn")
 var nuke = preload("res://Scripts/Bombs/Nuke.tscn")
@@ -17,10 +17,10 @@ var item_id = 0
 var next_item_drop = 0
 
 var active_players = []
-remote var player_scores = [ 0, 0, 0, 0 ] setget set_player_scores
-remote var player_inventories = [
+var player_scores = [ 0, 0, 0, 0 ]: set = set_player_scores
+var player_inventories = [
 	null, null, null, null
-] setget set_player_inventories
+]: set = set_player_inventories
 
 var propabilities = {
 	0: {
@@ -46,18 +46,38 @@ func _process(delta):
 		if next_item_drop <= 0:
 			spawn_random_item()
 		
-func start_game():
+# The start RPC and the first spawns can arrive in the same network poll.
+# Wait for every peer to finish its deferred scene change before spawning.
+var ready_peers := {}
+
+func start_game(level: Node2D):
+	current_scene = level
+	if nm.is_client:
+		game_running = true
+		level_ready.rpc_id(1)
+	else:
+		try_start_match()
+
+@rpc("any_peer", "reliable")
+func level_ready():
+	if not nm.is_server or game_running:
+		return
+	ready_peers[multiplayer.get_remote_sender_id()] = true
+	try_start_match()
+
+func try_start_match():
+	if not is_instance_valid(current_scene) or game_running:
+		return
+	if nm.is_server:
+		for peer_id in multiplayer.get_peers():
+			if not ready_peers.has(peer_id):
+				return
 	game_running = true
-	
-	var root = get_tree().get_root()
-	current_scene = root.get_child(root.get_child_count() - 1)
-	
-	if not nm.is_network_game or nm.is_server:
-		clear_inventories()
-		spawn_players()	
-		
-		spawn_random_item()
-	
+	ready_peers.clear()
+	clear_inventories()
+	spawn_players()
+	spawn_random_item()
+
 #####################################
 ############## PLAYERS ##############
 #####################################
@@ -103,16 +123,28 @@ func spawn_players():
 		else:
 			spawn_player(player_id, pos)
 		
-remotesync func spawn_player(player_id, position):
-	var playerInstance = player.instance()
+@rpc("authority", "call_local", "reliable") func spawn_player(player_id, position):
+	var playerInstance = player.instantiate()
 	playerInstance.position = position
 	playerInstance.player_id = player_id
+	playerInstance.name = "player_" + str(player_id)
 	
 	if nm.is_network_game:
-		playerInstance.set_network_master(nm.get_peer_of_player(player_id))
+		playerInstance.set_multiplayer_authority(nm.get_peer_of_player(player_id))
 	
 	current_scene.add_child(playerInstance)
 		
+# Keep motion messages on the autoload so late packets during respawn are harmless.
+@rpc("any_peer", "unreliable_ordered")
+func sync_position(player_id: int, pos: Vector2):
+	if not game_running or player_id < 1 or player_id > active_players.size():
+		return
+	if multiplayer.get_remote_sender_id() != nm.get_peer_of_player(player_id):
+		return
+	var target = current_scene.get_node_or_null("player_" + str(player_id))
+	if target and target.spawned:
+		target.server_position = pos
+
 func respawn_player(player_id):
 	var location = get_randomized_spawn_positions().pop_back()
 	if nm.is_network_game:
@@ -121,8 +153,8 @@ func respawn_player(player_id):
 		spawn_player(player_id, location)
 	clear_inventory(player_id)
 
-puppet func spawn_item(position:Vector2, item_type:String):
-	var item_instance = item.instance()
+@rpc("authority", "reliable") func spawn_item(position:Vector2, item_type:String):
+	var item_instance = item.instantiate()
 	item_instance.name = "item" + str(item_id)
 	item_instance.position = position
 	item_instance.set_item_type(item_type)
@@ -134,10 +166,10 @@ puppet func spawn_item(position:Vector2, item_type:String):
 		rpc("spawn_item", position, item_type)
 
 func spawn_random_item():
-	next_item_drop = rand_range(3, 5)
+	next_item_drop = randf_range(3, 5)
 	var valid_spaces = get_map_tiles(1 | 2 | 4)
 			
-	if valid_spaces.empty():
+	if valid_spaces.is_empty():
 		print("no free spaces to spawn item!")
 		return
 	
@@ -154,22 +186,31 @@ func spawn_random_item():
 	spawn_item(random_pos, item_type)
 	
 func get_map_tiles(collision_layer = 0):
-	var background: TileMap = current_scene.get_node("Map Background")
+	var background: TileMapLayer = current_scene.get_node("Map Background")
 	var valid_spaces = []
 	for cell in background.get_used_cells():
-		var abs_pos = cell * background.cell_size + background.cell_size / 2
-		if collision_layer == 0 or not check_for_collision(1 | 2 | 4, abs_pos, true):
+		var abs_pos = background.map_to_local(cell)
+		if collision_layer == 0 or not check_for_collision(collision_layer, abs_pos, true):
 			valid_spaces.push_back(abs_pos)
 			
 	return valid_spaces
 	
-remote func spawn(type, player_id, position):
+@rpc("any_peer", "reliable") func spawn(type: String, player_id: int, position: Vector2):
+	if not game_running or player_id < 1 or player_id > active_players.size():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != nm.get_peer_of_player(player_id):
+		return
+	if type not in ["bomb", "nuke"]:
+		return
+	if (not nm.is_network_game or nm.is_server) and not has_item(player_id, type):
+		return
 	var instance = null
 	if type == "nuke":
-		instance = nuke.instance()
+		instance = nuke.instantiate()
 		pass
 	elif type == "bomb":
-		instance = bomb.instance()
+		instance = bomb.instantiate()
 		pass
 	else:
 		return
@@ -177,8 +218,10 @@ remote func spawn(type, player_id, position):
 	instance.player_id = player_id
 	instance.position = position
 	current_scene.add_child(instance)
+	if not nm.is_network_game or nm.is_server:
+		remove_item(player_id, type)
 	
-	if nm.is_network_game and nm.get_peer_of_player(player_id) == get_tree().get_network_unique_id():
+	if nm.is_network_game and sender == 0:
 		rpc("spawn", type, player_id, position)
 
 #######################################
@@ -195,7 +238,7 @@ func clear_inventory(player_id):
 		nuke = 0
 	}
 	if nm.is_network_game:
-		rset("player_inventories", player_inventories)
+		set_player_inventories.rpc(player_inventories)
 	
 	emit_signal("player_inventory_updated", player_id)
 	
@@ -212,7 +255,7 @@ func give_item(player_id, item, quantity = 1):
 	assert(player_id >= 1 && player_id <= 4)
 	player_inventories[player_id-1][item] = _ensure_storage(item, player_inventories[player_id-1][item] + quantity)
 	if nm.is_network_game:
-		rset("player_inventories", player_inventories)
+		set_player_inventories.rpc(player_inventories)
 	
 	emit_signal("player_inventory_updated", player_id)
 	
@@ -234,6 +277,7 @@ func get_item_count(player_id, item):
 func has_item(player_id, item):
 	return get_item_count(player_id, item) > 0
 	
+@rpc("authority", "reliable")
 func set_player_inventories(value):
 	player_inventories = value
 	for i in range(1, 5):
@@ -250,7 +294,7 @@ func grant_score(player_id, score = 1):
 		player_scores[player_id-1] = 0 # We don't allow negative score values!
 		
 	if nm.is_network_game:
-		rset("player_scores", player_scores)
+		set_player_scores.rpc(player_scores)
 		
 	emit_signal("player_score_updated", player_id)
 	
@@ -260,6 +304,7 @@ func get_score(player_id):
 		
 	return player_scores[player_id-1]
 
+@rpc("authority", "reliable")
 func set_player_scores(value):
 	player_scores = value
 	for i in range(1,5):
@@ -312,7 +357,16 @@ func on_destoryable_destroyed(destroyable, player_id):
 			spawn_item(destroyable.position, item_type)
 			
 func get_collisions(layer, abs_pos, areas = false, bodies = true, count = 1, excludes = []):	
-	return current_scene.get_world_2d().direct_space_state.intersect_point(abs_pos, count, excludes, layer, bodies, areas)
+	var query = PhysicsPointQueryParameters2D.new()
+	query.position = abs_pos
+	query.collision_mask = layer
+	query.collide_with_bodies = bodies
+	query.collide_with_areas = areas
+	var ids: Array[RID] = []
+	for body in excludes:
+		ids.append(body.get_rid())
+	query.exclude = ids
+	return current_scene.get_world_2d().direct_space_state.intersect_point(query, count)
 			
 func check_for_collision(layer, abs_pos, areas = false, bodies = true):	
 	var collisions = get_collisions(layer, abs_pos, areas, bodies)

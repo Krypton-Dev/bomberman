@@ -1,11 +1,11 @@
 extends HBoxContainer
 
-onready var gm = $"/root/GameManager"
+@onready var gm = $"/root/GameManager"
 
-export var player_id = 0
+@export var player_id = 0
 
 func _ready():
-	gm.connect("player_inventory_updated", self, "on_inventory_updated")
+	gm.connect("player_inventory_updated", Callable(self, "on_inventory_updated"))
 
 func on_inventory_updated(player_id):
 	if self.player_id != player_id:
@@ -27,6 +27,6 @@ func on_inventory_updated(player_id):
 		texture_rect.expand = true
 		texture_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		add_child(texture_rect)
-		texture_rect.rect_size = Vector2(32, 32)
-		texture_rect.rect_min_size = Vector2(32, 32)
+		texture_rect.size = Vector2(32, 32)
+		texture_rect.custom_minimum_size = Vector2(32, 32)
 	
